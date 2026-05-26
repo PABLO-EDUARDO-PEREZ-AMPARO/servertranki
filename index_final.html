@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Commerce Resiliente Avanzado - Dashboard Total</title>
+    <style>
+        :root {
+            --bg-main: #121214;
+            --bg-card: #202024;
+            --accent: #00adb5;
+            --text-main: #eeeeee;
+            --text-muted: #adadad;
+            --success: #4e9f3d;
+            --danger: #d9534f;
+            --warning: #ffaa00;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-main); color: var(--text-main); padding: 30px; }
+        .grid-layout { display: block; max-width: 1200px; margin: 0 auto; }
+        .card { background-color: var(--bg-card); border-radius: 8px; padding: 25px; margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        h1, h2, h3 { margin-bottom: 15px; color: var(--text-main); }
+        h1 { border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-bottom: 25px; font-size: 24pt; text-align: center; color: var(--accent); }
+        .input-group { margin-bottom: 15px; }
+        label { display: block; font-size: 10pt; color: var(--text-muted); margin-bottom: 5px; }
+        input[type="text"], input[type="password"] { width: 100%; padding: 12px; background: #121214; border: 1px solid #3e3e42; color: white; border-radius: 4px; font-size: 11pt; }
+        .btn { display: inline-block; padding: 12px 24px; background-color: var(--accent); border: none; color: white; border-radius: 4px; font-weight: bold; cursor: pointer; font-size: 10pt; text-transform: uppercase; margin-right: 10px; margin-bottom: 10px; transition: background 0.2s; }
+        .btn:hover { opacity: 0.9; }
+        .btn-danger { background-color: var(--danger); }
+        .btn-success { background-color: var(--success); }
+        .flex-container { display: table; width: 100%; table-layout: fixed; margin-top: 15px; }
+        .flex-col { display: table-cell; width: 50%; padding: 10px; vertical-align: top; }
+        .console-box { background-color: #000; font-family: 'Courier New', Courier, monospace; color: #2bf02b; padding: 15px; border-radius: 4px; height: 220px; overflow-y: auto; font-size: 9.5pt; border: 1px solid #333; line-height: 1.4; }
+        .status-badge { display: inline-block; padding: 5px 12px; border-radius: 20px; font-weight: bold; font-size: 10pt; text-align: center; }
+        .badge-cerrado { background-color: rgba(78, 159, 61, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .badge-abierto { background-color: rgba(219, 83, 79, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+        .badge-semi { background-color: rgba(255, 170, 0, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+        .hidden { display: none !important; }
+        .product-item { background: #2d2d30; padding: 15px; border-radius: 6px; margin-bottom: 10px; border-left: 4px solid var(--accent); }
+    </style>
+</head>
+<body>
+    <div id="token-timer" style="position: fixed; top: 20px; right: 20px; background: rgba(33, 37, 41, 0.95); color: #fff; padding: 12px 18px; border-radius: 8px; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: none; z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border: 1px solid #444; min-width: 180px;">
+  <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #aaa; margin-bottom: 4px;">⏱️ Sesión Activa</div>
+  <div style="font-size: 18px; font-weight: bold; display: flex; justify-content: space-between; align-items: center;">
+    <span>Token expira en:</span>
+    <span id="timer-countdown" style="color: #00ffcc; font-variant-numeric: tabular-nums;">00:45</span>
+  </div>
+</div>
+
+    <h1>🛒 Sistema E-Commerce Robustecido Multi-Capa</h1>
+
+    <div class="grid-layout">
+        <!-- CAPA DE AUTENTICACIÓN (Semanas 6-7) -->
+        <div id="auth-card" class="card">
+            <h2>🔑 Control de Identidad y Seguridad (JWT)</h2>
+            <p style="color: var(--text-muted); margin-bottom: 15px; font-size: 10pt;">Ingresa credenciales corporativas para emitir un token criptográfico firmado por el servidor.</p>
+            <div class="input-group">
+                <label>Usuario Autorizado</label>
+                <input type="text" id="username" value="admin">
+            </div>
+            <div class="input-group">
+                <label>Contraseña Encriptada</label>
+                <input type="password" id="password" value="1234">
+            </div>
+            <button class="btn btn-success" onclick="autenticarUsuario()">Solicitar Token de Acceso</button>
+        </div>
+
+        <!-- PANEL CENTRAL (Aparece tras Login) -->
+        <div id="main-dashboard" class="card hidden">
+            <h2>📦 Panel de Operaciones e Invariantes</h2>
+            <div style="margin-bottom: 20px;">
+                <p>Métricas del Circuit Breaker Local (Frontend): 
+                    <span id="cb-badge" class="status-badge badge-cerrado">CERRADO</span>
+                </p>
+                <p style="font-size: 10pt; color: var(--text-muted); margin-top: 5px;" id="cb-metrics">Fallos acumulados: 0/3 | Ventana de gracia: 5s</p>
+            </div>
+
+            <!-- BOTONES DE INTERACCIÓN PRINCIPAL -->
+            <div>
+                <button class="btn" onclick="peticiónProtegida('/api/inventario')">Consultar Inventario Seguro</button>
+                <button class="btn" onclick="peticiónPublica('/api/catalogo')">Ver Catálogo Público</button>
+            </div>
+
+            <!-- INYECTORES DE INESTABILIDAD DE INFRAESTRUCTURA -->
+            <div style="margin-top: 25px; border-top: 1px solid #3e3e42; padding-top: 20px;">
+                <h3 style="color: var(--warning);">🕹️ Simulador de Caos de Infraestructura (Semanas 4-5 y 8)</h3>
+                <p style="font-size: 10pt; color: var(--text-muted); margin-bottom: 12px;">Fuerza al servidor a responder con HTTP 503 Service Unavailable para verificar el aislamiento del Circuit Breaker sin comprometer el túnel activo de WebSockets.</p>
+                <button class="btn btn-danger" onclick="inyectarCaosServidor()">Inyectar Error HTTP 503</button>
+                <button class="btn btn-success" onclick="restaurarCaosServidor()">Restaurar Servidor Saludable</button>
+            </div>
+
+            <div style="background: #2d3748; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #4a5568;">
+    <h3 style="color: #63b3ed; margin-top: 0;">➕ Añadir Nuevo Producto (Admin)</h3>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <input type="text" id="nuevo_sku" placeholder="SKU (ej. PROD-04)" style="padding: 8px; border-radius: 4px; border: none;">
+        <input type="text" id="nuevo_nombre" placeholder="Nombre del artículo" style="padding: 8px; border-radius: 4px; border: none;">
+        <input type="number" id="nuevo_precio" placeholder="Precio ($)" style="padding: 8px; border-radius: 4px; border: none; width: 100px;">
+        <input type="number" id="nuevo_stock" placeholder="Cantidad" style="padding: 8px; border-radius: 4px; border: none; width: 100px;">
+        <button onclick="enviarNuevoProducto()" style="background: #48bb78; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold;">Guardar Producto</button>
+    </div>
+</div>
+
+            <!-- RENDER DE PRODUCTOS COMPRABLES (TIEMPO REAL) -->
+            <div style="margin-top: 25px;">
+                <h3>🛍️ Productos Disponibles en Tienda</h3>
+                <div id="lista-productos">
+                    <!-- Se llena por JavaScript -->
+                </div>
+            </div>
+
+            <!-- CAPA DE OBSERVABILIDAD Y EVENTOS MULTIPLEXADOS -->
+            <div class="flex-container">
+                <div class="flex-col">
+                    <h3>💻 Consola del Circuito Local</h3>
+                    <div id="log-circuito" class="console-box"></div>
+                </div>
+                <div class="flex-col">
+                    <h3>📡 Canal WebSockets (Semana 10)</h3>
+                    <div id="log-websockets" class="console-box"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // Configuración Inicial del Endpoint del Servidor
+    // Modifica 'localhost:8000' por tu URL de Render/Railway cuando despliegues
+    const BASE_URL = 'http://127.0.0.1:8000';
+        
+    const WS_URL = BASE_URL.replace('http://', 'ws://').replace('https://', 'wss://') + '/ws';
+
+    let tokenAcceso = null;
+    let tiempoExpiracionToken = null;
+
+    // Autómata del Circuit Breaker del Frontend (Semanas 8-9)
+    let circuitBreaker = {
+        estado: 'CERRADO',
+        contadorFallos: 0,
+        umbralMaximo: 3,
+        tiempoBloqueoMs: 5000,
+        marcaTiempoApertura: 0
+    };
+
+    function registrarLogCircuito(msg) {
+        const c = document.getElementById('log-circuito');
+        c.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+        c.scrollTop = c.scrollHeight;
+    }
+
+    function registrarLogWS(msg) {
+        const w = document.getElementById('log-websockets');
+        w.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+        w.scrollTop = w.scrollHeight;
+    }
+
+    // Variable global para controlar y destruir el reloj anterior si el usuario re-loguea
+let tokenInterval = null;
+
+// Función para decodificar la parte del "payload" del JWT sin librerías externas
+function parseJwt(token) {
+    try {
+        const base64Url = token.split('.')[1];
+        const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        const jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+        return JSON.parse(jsonPayload);
+    } catch (e) {
+        return null;
+    }
+}
+
+// Función principal que arranca el contador en pantalla
+function iniciarContadorToken(token) {
+    const payload = parseJwt(token);
+    if (!payload || !payload.exp) return;
+
+    const timerElement = document.getElementById("token-timer");
+    const countdownElement = document.getElementById("timer-countdown");
+    
+    // Mostramos el contenedor en la esquina
+    timerElement.style.display = "block"; 
+
+    // Si ya había un reloj corriendo, lo limpiamos para que no se duplique
+    if (tokenInterval) clearInterval(tokenInterval);
+
+    tokenInterval = setInterval(() => {
+        const ahora = Math.floor(Date.now() / 1000); // Tiempo actual en segundos Unix
+        const tiempoRestante = payload.exp - ahora;
+
+        // Si el tiempo se acabó
+        if (tiempoRestante <= 0) {
+            clearInterval(tokenInterval);
+            countdownElement.innerText = "Expirado ❌";
+            countdownElement.style.color = "#ff4d4d";
+            
+            // Acción automática: Alertar y limpiar datos de sesión
+            alert("⚠️ Tu token JWT ha expirado de forma activa. Debes loguearte de nuevo.");
+            timerElement.style.display = "none";
+            // Opcional: Aquí puedes llamar a tu función de cerrarSesión() si tienes una
+            return;
+        }
+
+        // Formatear los segundos restantes a formato MM:SS
+        const minutos = Math.floor(tiempoRestante / 60).toString().padStart(2, '0');
+        const segundos = (tiempoRestante % 60).toString().padStart(2, '0');
+        
+        countdownElement.innerText = `${minutos}:${segundos}`;
+        
+        // Cambio de color dinámico (Alerta visual si quedan menos de 15 segundos)
+        if (tiempoRestante <= 15) {
+            countdownElement.style.color = "#ff9f43"; // Naranja de advertencia
+            timerElement.style.borderColor = "#ff9f43";
+        } else {
+            countdownElement.style.color = "#00ffcc"; // Verde turquesa normal
+            timerElement.style.borderColor = "#444";
+        }
+    }, 1000); // Se ejecuta cada 1 segundo
+}
+
+    // ==========================================================================
+    // 🔑 MANEJO DE IDENTIDAD (JWT - Semanas 6-7)
+    // ==========================================================================
+    async function autenticarUsuario() {
+        const u = document.getElementById('username').value;
+        const p = document.getElementById('password').value;
+        registrarLogCircuito("Enviando petición de autenticación a /api/login...");
+
+        try {
+            const resp = await fetch(`${BASE_URL}/api/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: u, password: p })
+            });
+
+            if(!resp.ok) throw new Error("Credenciales inválidas provistas.");
+            const datos = await resp.json();
+            
+            tokenAcceso = datos.access_token;
+            registrarLogCircuito("✅ JWT Recibido. Firma válida almacenada en sesión.");
+
+            iniciarContadorToken(tokenAcceso);
+            
+            // Transición de UI
+            document.getElementById('auth-card').classList.add('hidden');
+            document.getElementById('main-dashboard').classList.remove('hidden');
+            
+            // Conectar el túnel asíncrono de tiempo real
+            conectarCanalSincronizacion();
+            // Cargar catálogo inicial
+            peticiónPublica('/api/catalogo');
+
+        } catch (err) {
+            registrarLogCircuito(`❌ Fallo de Login: ${err.message}`);
+            alert("Error de autenticación. Verifica tus credenciales.");
+        }
+    }
+
+    // ==========================================================================
+    // 🛡️ MÁQUINA DE ESTADOS DEL CIRCUIT BREAKER (Semanas 8-9)
+    // ==========================================================================
+    function evaluarEstadoCircuitBreaker() {
+        if (circuitBreaker.estado === 'ABIERTO') {
+            const tiempoTranscurrido = Date.now() - circuitBreaker.marcaTiempoApertura;
+            if (tiempoTranscurrido >= circuitBreaker.tiempoBloqueoMs) {
+                circuitBreaker.estado = 'SEMIABIERTO';
+                actualizarInterfazBreaker();
+                registrarLogCircuito("🟡 Ventana de gracia superada. Transicionando a SEMIABIERTO. Se enviará petición piloto.");
+            } else {
+                registrarLogCircuito(`🚫 CB ABIERTO: Bloqueo activo. Faltan ${Math.ceil((circuitBreaker.tiempoBloqueoMs - tiempoTranscurrido)/1000)}s para reintento.`);
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function actualizarInterfazBreaker() {
+        const b = document.getElementById('cb-badge');
+        const m = document.getElementById('cb-metrics');
+        b.innerText = circuitBreaker.estado;
+        
+        b.className = "status-badge " + (
+            circuitBreaker.estado === 'CERRADO' ? 'badge-cerrado' : 
+            (circuitBreaker.estado === 'ABIERTO' ? 'badge-abierto' : 'badge-semi')
+        );
+        m.innerText = `Fallos acumulados: ${circuitBreaker.contadorFallos}/${circuitBreaker.umbralMaximo} | Estado actual: ${circuitBreaker.estado}`;
+    }
+
+    // ==========================================================================
+    // 🌐 CLIENTE DE RED ROBUSTO (HTTP INTERCEPTOR - Semanas 1-9)
+    // ==========================================================================
+    async function peticiónProtegida(ruta) {
+        if (!evaluarEstadoCircuitBreaker()) return;
+
+        registrarLogCircuito(`Ejecutando fetch hacia canal protegido: ${ruta}`);
+        try {
+            const respuesta = await fetch(`${BASE_URL}${ruta}`, {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${tokenAcceso}` }
+            });
+
+            // Requerimiento Crítico INV-A4: Error 401 NO incrementa contador del Circuit Breaker
+            if (respuesta.status === 401) {
+                registrarLogCircuito("⚠️ Error HTTP 401 Detected: Token expirado o inválido. Bypass inmediato del Circuit Breaker.");
+                alert("Tu sesión ha expirado o el token es inválido. Por favor recarga e inicia sesión nuevamente.");
+                return;
+            }
+
+            if (!respuesta.ok) {
+                throw new Error(`Error de Servidor: Código HTTP ${respuesta.status}`);
+            }
+
+            const data = await respuesta.json();
+            registrarLogCircuito("✅ Respuesta exitosa del backend obtenida de forma segura.");
+            
+            // Éxito: Si estaba en semiabierto, se cierra totalmente el circuito
+            if (circuitBreaker.estado === 'SEMIABIERTO') {
+                circuitBreaker.estado = 'CERRADO';
+                circuitBreaker.contadorFallos = 0;
+                registrarLogCircuito("🟢 Piloto Exitoso: El circuito transiciona establemente a CERRADO.");
+            }
+            circuitBreaker.contadorFallos = 0;
+            actualizarInterfazBreaker();
+            return data;
+
+        } catch (err) {
+            registrarLogCircuito(`🚨 Error capturado en red: ${err.message}`);
+            
+            if (circuitBreaker.estado === 'CERRADO' || circuitBreaker.estado === 'SEMIABIERTO') {
+                circuitBreaker.contadorFallos++;
+                if (circuitBreaker.contadorFallos >= circuitBreaker.umbralMaximo || circuitBreaker.estado === 'SEMIABIERTO') {
+                    circuitBreaker.estado = 'ABIERTO';
+                    circuitBreaker.marcaTiempoApertura = Date.now();
+                    registrarLogCircuito("🛑 Umbral de tolerancia colapsado. Transición forzada a ABIERTO. Sistema en modo Fallo Rápido.");
+                }
+            }
+            actualizarInterfazBreaker();
+        }
+    }
+
+    async function peticiónPublica(ruta) {
+        // Petición para el catálogo comercial (No requiere JWT)
+        try {
+            const r = await fetch(`${BASE_URL}${ruta}`);
+            if(!r.ok) throw new Error(`HTTP ${r.status}`);
+            const data = await r.json();
+            
+            // Actualizar la interfaz de productos en pantalla
+            const contenedor = document.getElementById('lista-productos');
+            contenedor.innerHTML = "";
+           data.productos.forEach(p => {
+    contenedor.innerHTML += `
+        <div class="product-item" id="prod-${p.sku}">
+            <strong>📦 ${p.nombre}</strong> — SKU: <code>${p.sku}</code><br>
+            <span style="color: var(--accent)">Precio: $${p.precio}</span> | 
+            <span id="stock-${p.sku}">Stock disponible: ${p.stock} units</span><br>
+            <button class="btn btn-success" style="padding: 5px 10px; font-size: 8pt; margin-top:8px;" onclick="comprarArticulo('${p.sku}')">Comprar vía HTTP</button>
+        </div>
+    `;
+});
+            registrarLogCircuito("✅ Catálogo de productos renderizado e indexado.");
+        } catch(e) {
+            registrarLogCircuito(`❌ Catálogo inaccesible: ${e.message}`);
+        }
+    }
+
+    async function comprarArticulo(sku) {
+        // 1. Verificamos si el circuito permite pasar peticiones
+        if (!evaluarEstadoCircuitBreaker()) return;
+
+        registrarLogCircuito(`Intentando adquirir artículo con SKU: ${sku}`);
+        try {
+            const resp = await fetch(`${BASE_URL}/api/comprar/${sku}`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${tokenAcceso}` }
+            });
+            
+            if (resp.status === 503) throw new Error("503 Service Unavailable");
+            
+            const data = await resp.json();
+            if(data.status === 'success') {
+                registrarLogCircuito(`🎉 Orden confirmada para SKU: ${sku}`);
+                // Si estaba a prueba (SEMIABIERTO), el éxito lo regresa a CERRADO
+                if (circuitBreaker.estado === 'SEMIABIERTO') {
+                    circuitBreaker.estado = 'CERRADO';
+                    circuitBreaker.contadorFallos = 0;
+                    actualizarInterfazBreaker();
+                }
+            } else {
+                registrarLogCircuito(`⚠️ Denegado: ${data.detail}`);
+            }
+        } catch(err) {
+            registrarLogCircuito(`❌ Compra rechazada: ${err.message}`);
+            // 2. ¡Aquí está la magia! Le sumamos el error al Circuit Breaker
+            if (circuitBreaker.estado === 'CERRADO' || circuitBreaker.estado === 'SEMIABIERTO') {
+                circuitBreaker.contadorFallos++;
+                if (circuitBreaker.contadorFallos >= circuitBreaker.umbralMaximo || circuitBreaker.estado === 'SEMIABIERTO') {
+                    circuitBreaker.estado = 'ABIERTO';
+                    circuitBreaker.marcaTiempoApertura = Date.now();
+                    registrarLogCircuito("🛑 Umbral colapsado. Transición forzada a ABIERTO.");
+                }
+            }
+            actualizarInterfazBreaker();
+        }
+    }
+
+    // ==========================================================================
+    // 🕹️ ENLACE CON EL SIMULADOR DE CAOS DEL BACKEND
+    // ==========================================================================
+    async function inyectarCaosServidor() {
+        await fetch(`${BASE_URL}/api/simulador/inyectar-fallo`, { method: 'POST' });
+    }
+
+    async function restaurarCaosServidor() {
+        await fetch(`${BASE_URL}/api/simulador/restaurar`, { method: 'POST' });
+    }
+
+    // ==========================================================================
+    // 📡 SINCRONIZACIÓN EN TIEMPO REAL (WebSockets - Semana 10)
+    // ==========================================================================
+    function conectarCanalSincronizacion() {
+        registrarLogWS(`Iniciando Handshake WebSocket en: ${WS_URL}`);
+        const ws = new WebSocket(WS_URL);
+
+        ws.onopen = () => {
+            registrarLogWS("⚡ Túnel TCP Activo. Sincronización en tiempo real habilitada.");
+            // Mantener canal vivo con latidos periódicos (Pings de control)
+            setInterval(() => { if(ws.readyState === WebSocket.OPEN) ws.send("ping"); }, 20000);
+        };
+
+        ws.onmessage = (evento) => {
+            const payload = JSON.parse(evento.data);
+            if (payload.tipo === "PONG") return; // Ignorar latidos de control
+
+            registrarLogWS(`[EVENTO] ${payload.mensaje || JSON.stringify(payload)}`);
+            
+            // Si el evento reporta una compra, actualizamos dinámicamente el stock en pantalla sin refrescar la página
+            // Si el evento reporta una compra, evaluamos si queda stock o si destruimos el elemento
+if (payload.tipo === "COMPRA") {
+    if (payload.nuevo_stock <= 0) {
+        // El producto llegó a cero: lo removemos del DOM inmediatamente
+        const tarjetaProducto = document.getElementById(`prod-${payload.sku}`);
+        if (tarjetaProducto) {
+            tarjetaProducto.style.transition = "all 0.5s ease";
+            tarjetaProducto.style.opacity = "0"; // Efecto visual opcional de desvanecido
+            setTimeout(() => tarjetaProducto.remove(), 500); 
+        }
+    } else {
+        // Aún queda stock: solo actualizamos el indicador numérico
+        const celdaStock = document.getElementById(`stock-${payload.sku}`);
+        if (celdaStock) {
+            celdaStock.innerText = `Stock disponible: ${payload.nuevo_stock} unidades`;
+            celdaStock.style.color = payload.nuevo_stock <= 3 ? 'var(--danger)' : 'var(--success)';
+        }
+    }
+}
+        };
+
+        ws.onerror = (error) => {
+            registrarLogWS(`❌ Error detectado en el socket de tiempo real.`);
+        };
+
+        ws.onclose = () => {
+            registrarLogWS("🔴 Canal WebSocket cerrado por pérdida de sincronía. Intentando reconexión en 5s...");
+            setTimeout(conectarCanalSincronizacion, 5000);
+        };
+    }
+
+    async function enviarNuevoProducto() {
+        if (!tokenAcceso) return alert("Seguridad: Debes iniciar sesión primero.");
+        
+        // Recolectamos los datos de las cajas de texto
+        const prod = {
+            sku: document.getElementById('nuevo_sku').value,
+            nombre: document.getElementById('nuevo_nombre').value,
+            precio: parseFloat(document.getElementById('nuevo_precio').value),
+            stock: parseInt(document.getElementById('nuevo_stock').value)
+        };
+
+        if(!prod.sku || !prod.nombre || isNaN(prod.precio) || isNaN(prod.stock)) {
+            return alert("Por favor, llena todos los campos correctamente.");
+        }
+
+        // Enviamos los datos a Python
+        const resp = await fetch(`${BASE_URL}/api/productos`, {
+            method: 'POST',
+            headers: { 
+                'Authorization': `Bearer ${tokenAcceso}`,
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(prod)
+        });
+
+        if (resp.ok) {
+            // Limpiamos los cuadros de texto
+            document.getElementById('nuevo_sku').value = '';
+            document.getElementById('nuevo_nombre').value = '';
+            document.getElementById('nuevo_precio').value = '';
+            document.getElementById('nuevo_stock').value = '';
+            
+            // Recargamos la tabla para que aparezca el nuevo producto
+            peticiónPublica('/api/catalogo');
+            registrarLogCircuito(`📦 Producto ${prod.sku} añadido al inventario global.`);
+        } else {
+            const error = await resp.json();
+            alert("Error del servidor: " + error.detail);
+        }
+    }
+</script>
+</body>
+</html>
